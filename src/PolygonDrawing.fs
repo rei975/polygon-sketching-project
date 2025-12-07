@@ -63,7 +63,23 @@ For FinishPolygon mesages:
  - if there is a current polygon, reset the current polygon to None and add the current polygon as a new elemnet to finishedPolygons.
 *)
 let updateModel (msg : Msg) (model : Model) =
-    model
+    match msg with
+
+    | AddPoint p ->
+        match model.currentPolygon with
+        | None -> { model with currentPolygon = Some [p]}
+        | Some polyLine -> { model with currentPolygon = Some (p::polyLine)}
+
+    | FinishPolygon ->
+        match model.currentPolygon with
+        | None -> model
+        | Some polyLine -> 
+            { model with 
+                finishedPolygons = polyLine::model.finishedPolygons 
+                currentPolygon = None
+            }
+    
+    | _ -> model
 
 // wraps an update function with undo/redo.
 let addUndoRedo (updateFunction : Msg -> Model -> Model) (msg : Msg) (model : Model) =
@@ -76,10 +92,14 @@ let addUndoRedo (updateFunction : Msg -> Model -> Model) (msg : Msg) (model : Mo
     | Undo -> 
         // TODO implement undo logics, HINT: restore the model stored in past, and replace the current
         // state with it.
-        model
+        match model.past with
+        | None -> model
+        | Some prev -> {prev with future = Some model}
     | Redo -> 
         // TODO: same as undo
-        model
+        match model.future with
+        | None -> model
+        | Some next -> {next with past = Some model}
     | _ -> 
         // use the provided update function for all remaining messages
         { updateFunction msg model with past = Some model }
